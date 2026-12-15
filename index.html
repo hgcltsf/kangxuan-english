@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>康軒英文闖關檢核</title>
+<meta name="claude:search" content="A bright, game-like English review page for Taiwanese junior high students using the Kang Hsuan textbooks, grades 7 to 9, first semester. Students pick a book and lesson on a route map, answer grammar, vocabulary and reading questions, and get Chinese explanations for wrong answers. Stars, XP and badges track progress, saved in each visitor's own browser. Also a quiz, flashcard drill or self-check worksheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* VOICE everyday learning for 13-15 year olds: bright, playful, but the questions stay calm and readable
+   IDEA a school stamp card / transit pass: each lesson is a station you stamp after clearing it
+   PICTURE the route map of lessons with stamped stations and stars; in a quiz, the big question card
+   COLOUR sunny yellow band, tomato accent, signal blue support, green only for correct
+   TYPE Baloo 2 for English and numbers + Noto Sans TC
+   LAYOUT header band with stats and book tabs; route map full width; badges and weakness report side by side, stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14161c);--ink:light-dark(#1b1d24,#eef0f5);--mute:light-dark(#5b6070,#a6abbb);--sun:light-dark(#ffd23f,#3a3110);--sunink:light-dark(#1b1d24,#ffe17a);--tom:#ff5a36;--blue:light-dark(#2557e8,#7ea0ff);--ok:light-dark(#0f8a45,#4ad387);--bad:light-dark(#d93a17,#ff8a6e);--card:light-dark(#ffffff,#1d2029);--soft:light-dark(#f4f5f8,#232733);--line:light-dark(#e3e5ec,#323748);--okbg:light-dark(#e6f7ed,#183325);--badbg:light-dark(#fff0eb,#3a2019)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.en,.num{font-family:"Baloo 2","Noto Sans TC",sans-serif}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+header.band{background:var(--sun);color:var(--sunink)}
+.top{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+h1{font:900 clamp(30px,4.6vw,48px)/1.08 "Noto Sans TC",sans-serif;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.sub{margin:8px 0 0;max-width:60ch;font-size:16px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--bg);color:var(--ink);border-radius:14px;padding:8px 16px;min-width:96px}
+.stat b{display:block;font:800 28px/1.1 "Baloo 2",sans-serif}
+.stat span{font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.tab{border:2px solid var(--sunink);background:transparent;border-radius:999px;padding:8px 18px;font-weight:700;min-height:44px}
+.tab[aria-pressed=true]{background:var(--sunink);color:var(--sun)}
+h2{font:900 26px/1.2 "Noto Sans TC",sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:0 0 20px}
+.route{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px}
+.stn{position:relative;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px 18px 16px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 14px;text-align:left;transition:transform .15s,border-color .15s}
+.stn:hover{border-color:var(--blue)}
+.modes{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.mbtn{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 10px;text-align:left;min-height:52px;display:grid;line-height:1.3}
+.mbtn:hover{border-color:var(--blue)}
+.mbtn b{font-size:15px}
+.mbtn span{font-size:13px;color:var(--mute)}
+.mbtn .stars{font-size:14px;letter-spacing:1px}
+.wchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.wchip{background:var(--card);border-radius:10px;padding:4px 10px;font-size:14px;border-left:4px solid var(--tom)}
+.wordlist{font-size:15px;line-height:1.9;margin:8px 0 0}
+.stamp{grid-row:span 3;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;border:4px dashed var(--line);font:800 22px/1 "Baloo 2",sans-serif;color:var(--mute);position:relative}
+.stamp.done{border:4px solid var(--tom);color:var(--tom);transform:rotate(-12deg);background:color-mix(in srgb,var(--tom) 10%,transparent)}
+.stamp.gold{border-color:var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.stamp small{display:block;font:700 11px/1 "Noto Sans TC",sans-serif;text-align:center}
+.stn h3{margin:0;font:800 18px/1.25 "Baloo 2","Noto Sans TC",sans-serif}
+.stn .th{font-size:14px;color:var(--mute)}
+.stars{font-size:20px;letter-spacing:2px;color:var(--line)}
+.stars i{font-style:normal}
+.stars i.on{color:#f5a400}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);grid-column:1/-1;border-top:1px dashed var(--line);padding-top:8px;margin-top:6px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+.panel{background:var(--soft);border-radius:20px;padding:22px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px}
+.bd{text-align:center;font-size:13px;color:var(--mute)}
+.medal{width:70px;height:70px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font:900 20px/1 "Noto Sans TC",sans-serif;border:3px dashed var(--line);color:var(--line)}
+.bd.on{color:var(--ink)}
+.bd.on .medal{border:none;color:#fff;background:radial-gradient(circle at 35% 30%,#ffb199,var(--tom) 60%,#c23a1a);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+.bd.on:nth-child(3n+2) .medal{background:radial-gradient(circle at 35% 30%,#9fb6ff,#2557e8 60%,#163a9e)}
+.bd.on:nth-child(3n) .medal{background:radial-gradient(circle at 35% 30%,#ffe58a,#f2b600 60%,#b88400);color:#3a2a00}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:3.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
+.trk{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.trk i{display:block;height:100%;border-radius:7px;background:var(--blue)}
+.trk i.lo{background:var(--tom)}
+.bar .v{text-align:right;font-family:"Baloo 2",sans-serif;white-space:nowrap}
+.weak{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.weak li{background:var(--card);border-radius:14px;padding:12px 14px;border-left:5px solid var(--tom)}
+.weak b{display:block}
+.weak .rule{font-size:14px;color:var(--mute);margin-top:4px}
+.empty{color:var(--mute);font-size:15px}
+.btn{border:none;border-radius:14px;padding:12px 20px;font-weight:700;min-height:44px;background:var(--blue);color:#fff}
+.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}
+.btn.warm{background:var(--tom)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.qtop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.prog{height:16px;border-radius:8px;background:color-mix(in srgb,var(--sunink) 15%,transparent);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--tom);border-radius:8px;transition:width .3s}
+.qinfo{display:flex;gap:16px;font:800 18px/1 "Baloo 2",sans-serif;white-space:nowrap}
+.combo{color:var(--tom)}
+.qcard{max-width:820px;margin:0 auto;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,34px)}
+.chip{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 12px;background:var(--soft);margin-right:6px}
+.chip.s{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.passage{background:var(--soft);border-radius:16px;padding:16px 18px;margin:14px 0;font:500 17px/1.7 "Baloo 2","Noto Sans TC",sans-serif;max-height:260px;overflow:auto}
+.passage b{display:block;margin-bottom:4px}
+.qtext{font:700 clamp(21px,3vw,28px)/1.4 "Baloo 2","Noto Sans TC",sans-serif;margin:14px 0 20px;overflow-wrap:anywhere}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:16px;padding:12px 16px;min-height:58px;font:600 18px/1.35 "Baloo 2","Noto Sans TC",sans-serif}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt .k{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--soft);font-size:15px}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt:disabled{cursor:default}
+.fill{display:flex;gap:10px;flex-wrap:wrap}
+.fill input{flex:1 1 220px;font:600 20px "Baloo 2",sans-serif;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:52px}
+.slots{min-height:62px;border:2px dashed var(--line);border-radius:16px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tile{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 14px;font:700 18px "Baloo 2",sans-serif;min-height:44px}
+.slots .tile{background:color-mix(in srgb,var(--blue) 12%,var(--bg));border-color:var(--blue)}
+.fb{margin-top:20px;border-radius:18px;padding:16px 18px;animation:pop .25s ease-out}
+.fb.ok{background:var(--okbg)}
+.fb.no{background:var(--badbg)}
+.fb h4{margin:0 0 6px;font-size:19px}
+.fb.ok h4{color:var(--ok)}
+.fb.no h4{color:var(--bad)}
+.fb p{margin:4px 0}
+.fb .concept{margin-top:10px;padding-top:10px;border-top:1px dashed color-mix(in srgb,var(--ink) 25%,transparent);font-size:15px}
+.fb .row{margin-top:14px}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes pop{from{transform:scale(.97);opacity:.4}to{transform:none;opacity:1}}
+.res{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:start}
+.ring{position:relative;width:220px;height:220px;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring b{font:800 58px/1 "Baloo 2",sans-serif}
+.big-stars{text-align:center;font-size:40px;letter-spacing:6px;color:var(--line);margin-top:8px}
+.big-stars .on{color:#f5a400}
+.wl{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.wl li{background:var(--soft);border-radius:16px;padding:14px 16px}
+.wl .q{font:600 17px/1.45 "Baloo 2","Noto Sans TC",sans-serif}
+.wl .ans{margin:6px 0;font-size:15px}
+.wl .ans s{color:var(--bad)}
+.wl .ans b{color:var(--ok)}
+.wl .ex{font-size:15px}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}
+.note{background:var(--card);border-radius:14px;padding:14px;font-size:15px}
+.note b{display:block;margin-bottom:4px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pop .3s}
+.small{font-size:13px;color:var(--mute)}
+.hide{display:none}
+@media(max-width:760px){.grid2,.res{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.opts{grid-template-columns:minmax(0,1fr)}.qtop{grid-template-columns:auto minmax(0,1fr)}.qinfo{grid-column:1/-1}.stat{min-width:0;flex:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>康軒英文闖關檢核站</h1>
+        <p class="sub">每課一站，答完蓋章。答錯會立刻看到中文說明，最後幫你找出弱點。</p>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="選擇冊別"></div>
+  </div>
+</header>
+<main id="app"></main>
+<div id="toast" class="toast hide" role="status"></div>
+
+<script>
+{
+/* ---------- 題庫 ----------
+ mc: o[0] 為正解（顯示時自動打亂）  fill: a 為可接受答案  order: o 為字卡, a 為正確句子
+ s 能力：單字/句型/文法/閱讀   p 觀念代號（對應各課 pts） */
+const M=(s,p,q,o,e)=>({k:'mc',s,p,q,o,e});
+const F=(s,p,q,a,e)=>({k:'fill',s,p,q,a,e});
+const O=(s,p,q,o,a,e)=>({k:'order',s,p,q,o,a,e});
+const BOOKS=[
+{id:'b1',name:'七上・第一冊',lessons:[
+{id:'b1g',no:'Get Ready',title:'Get Ready',theme:'問候、自我介紹、數字 0–99',
+pts:{pron:{t:'人稱代名詞與所有格',r:'主詞用主格 I / you / he / she / it / we / they；名詞前面用所有格 my / your / his / her / its / our / their。例：She is Amy. Her name is Amy.'},
+num:{t:'數字拼字',r:'13–19 字尾 -teen，20–90 字尾 -ty。注意：fifteen、fifty、forty（沒有 u）、eighteen（只有一個 t）。'},
+greet:{t:'問候與年齡問答',r:'How are you? → I’m fine, thank you. ／ How old are you? → I’m 13 (years old). 問什麼就答什麼。'},
+cap:{t:'英文書寫規則',r:'句首第一個字母大寫，人名、地名大寫，I 永遠大寫，句尾要有標點。'}},
+qs:[
+M('文法','pron',"___ name is Amy. She is my friend.",["Her","She","Hers","He"],"name（名字）是名詞，前面要用所有格 Her（她的）。She 是主格，只能當主詞。"),
+M('文法','pron',"This is Ben. ___ is my brother.",["He","His","Him","She"],"空格在句首、後面接 is，需要主詞。Ben 是男生，主格用 He；His 是「他的」，後面要接名詞。"),
+M('文法','pron',"Mr. Lin is ___ English teacher. We like him.",["our","we","us","ours"],"English teacher 是名詞，前面要放所有格 our（我們的）。we 是主格、us 是受格。"),
+M('單字','num',"「15」的英文是哪一個？",["fifteen","fifty","fiveteen","fivteen"],"15 是 fifteen：five 變成 fif- 再加 -teen。fifty 是 50。"),
+F('單字','num',"把數字寫成英文：40 = ______",["forty"],"40 是 forty，沒有 u！four 變成 for- 再加 -ty。fourteen（14）才保留 u。"),
+M('句型','greet',"A: How are you?  B: ______",["I'm fine, thank you.","I'm Amy.","Nice to meet you, too.","I'm twelve."],"How are you? 問「你好嗎」，要回答狀況：I’m fine, thank you. I’m Amy 是在回答名字。"),
+M('句型','greet',"A: How old are you?  B: ______",["I'm thirteen years old.","I'm fine.","Yes, I am.","It's thirteen."],"How old 問年紀，回答 I’m + 數字 (years old)。主詞用 I，不用 It。"),
+M('文法','cap',"下列哪一句的寫法完全正確？",["My name is Jack.","my name is jack.","My Name Is jack.","my Name is Jack."],"句首字母要大寫（My），人名要大寫（Jack），句尾加句點。其他字不用大寫。"),
+O('句型','greet',"排出正確的句子：",["is","your","What","name","?"],"What is your name ?","問名字：What is your name? 疑問詞 What 放句首，接 be 動詞 is，再接主詞 your name。")]},
+{id:'b1l1',no:'L1',title:"Who's That Young Man?",theme:'家人親屬、職業',
+pts:{be:{t:'be 動詞（單數）與 Yes/No 問句',r:'I am／you are／he, she, it is。問句把 be 動詞移到句首：Is he a nurse? 簡答 Yes, he is. / No, he isn’t.（主詞用代名詞）'},
+who:{t:'Who 問句',r:'Who 問「是誰」：Who is that young man? → He is my cousin. 回答身分或關係。'},
+adj:{t:'形容詞的位置',r:'形容詞放在 be 動詞後（He is tall.）或名詞前（a tall man）。不可說 a man tall。'},
+vocab:{t:'親屬與職業單字',r:'aunt 阿姨／姑姑、uncle 叔叔／舅舅、cousin 堂表兄弟姊妹；nurse 護理師、cook 廚師、farmer 農夫、police officer 警察。'}},
+read:{title:"Kevin's Family Photo",text:"Hi, I'm Kevin. This is my family photo. The tall man is my father. He is a police officer. He is strong and kind. The woman next to him is my mother. She isn't a teacher. She is a cook. The little girl is my sister, Mia. She is five. And who is that young man? He is my uncle, Sam. He is a nurse."},
+qs:[
+M('單字','vocab',"My father's sister is my ______.",["aunt","uncle","cousin","grandma"],"爸爸的姊妹是 aunt（姑姑）。uncle 是男性長輩、cousin 是堂表兄弟姊妹。"),
+M('單字','vocab',"A ______ helps sick people in a hospital.",["nurse","cook","farmer","singer"],"在醫院幫助病人的是 nurse（護理師）。cook 是廚師、farmer 是農夫。"),
+M('句型','who',"A: ______ is that young man?  B: He is my cousin, Leo.",["Who","What","Where","How"],"回答是「他是我表哥 Leo」，在說「是誰」，所以用 Who。"),
+M('文法','be',"A: Is your mother a teacher?  B: ______",["No, she isn't. She's a doctor.","No, he isn't. He's a doctor.","Yes, she isn't.","No, she is."],"mother 是女性，代名詞用 she。Yes 配肯定、No 配否定：No, she isn’t."),
+M('文法','be',"I ___ a student, and my sister ___ a nurse.",["am / is","is / am","are / is","am / are"],"I 配 am；my sister 是第三人稱單數，配 is。"),
+F('文法','be',"______ you Amy's brother?（請填 be 動詞）",["are"],"主詞是 you，be 動詞用 are；問句把 Are 放句首：Are you…?"),
+O('文法','adj',"排出：那位年老的男士是我的爺爺。",["That","old","man","is","my","grandpa","."],"That old man is my grandpa .","形容詞 old 要放在名詞 man 前面：that old man。"),
+M('閱讀','vocab',"根據短文，What is Kevin's mother?",["She is a cook.","She is a teacher.","She is a nurse.","She is a police officer."],"文中說 She isn’t a teacher. She is a cook. 注意 isn’t 是否定。"),
+M('閱讀','who',"根據短文，Who is Sam?",["Kevin's uncle","Kevin's father","Kevin's cousin","Mia's brother"],"最後一句 He is my uncle, Sam. Sam 是 Kevin 的叔叔，是一位護理師。")]},
+{id:'b1l2',no:'L2',title:'What Are These?',theme:'動物',
+pts:{what:{t:'What 問句（單複數）',r:'What’s this/that? → It’s a dog.　What are these/those? → They’re dogs. 回答時 this/that 改 it，these/those 改 they。'},
+pl:{t:'名詞複數規則',r:'一般加 s；s, x, sh, ch, o 結尾加 es（boxes）；子音+y 改 ies（babies）；f/fe 改 ves（knives）；不規則：child→children, mouse→mice, sheep→sheep。'},
+pron:{t:'these / those / they',r:'this→these（近）、that→those（遠），後面名詞與 be 動詞都要用複數：These are my dogs.'},
+vocab:{t:'動物單字',r:'elephant 大象、giraffe 長頸鹿、rabbit 兔子、turtle 烏龜、monkey 猴子、fox 狐狸。'}},
+qs:[
+M('句型','what',"A: What are these?  B: ______ are rabbits.",["They","It","These are","This"],"回答 these 時要改用代名詞 They：They are rabbits."),
+M('文法','pl',"one box → two ______",["boxes","boxs","boxies","box"],"x 結尾的名詞加 es：box → boxes。"),
+M('文法','pl',"下列哪一個複數形是錯的？",["three babys","two foxes","four knives","five sheep"],"baby 是子音 + y，要改 y 為 i 加 es：babies。sheep 單複數同形。"),
+F('文法','pl',"a child → two ______",["children"],"child 是不規則複數：children。"),
+M('句型','what',"A: What's that?  B: ______",["It's a turtle.","They're turtles.","That's turtles.","It's turtle."],"that 是單數，回答用 It’s a + 單數名詞。不可省略 a。"),
+M('文法','pron',"______ are my dogs. They are cute.",["These","This","That","It"],"be 動詞是 are、名詞 dogs 是複數，所以用 These。"),
+M('單字','vocab',"Which animal has a very long nose?",["elephant","giraffe","monkey","rabbit"],"長鼻子的是 elephant（大象）；giraffe 是脖子長。"),
+M('文法','pron',"A: Are these your books?  B: ______",["Yes, they are.","Yes, it is.","Yes, these are.","No, they aren't they."],"these 簡答要換成 they：Yes, they are."),
+O('句型','pron',"排出：那些是你的貓嗎？",["those","Are","your","cats","?"],"Are those your cats ?","be 動詞 Are 放句首，接遠方複數 those，再接 your cats。")]},
+{id:'b1l3',no:'L3',title:"Let's Get Some Ideas from RoomGPT",theme:'房間擺設、位置',
+pts:{where:{t:'Where 問句',r:'Where is + 單數？ → It’s on the desk.　Where are + 複數？ → They’re under the bed.'},
+prep:{t:'地方介系詞',r:'in 在…裡面、on 在…上面（有接觸）、under 在…下面、next to 在…旁邊、behind 在…後面、in front of 在…前面。'},
+imp:{t:'祈使句',r:'用原形動詞開頭：Close the door. 否定用 Don’t + 原形：Don’t talk. 可加 please 較禮貌。'},
+lets:{t:"Let's + 原形動詞",r:'Let’s = Let us，表示「我們一起…吧」，後面接原形動詞：Let’s clean the room.'}},
+qs:[
+M('句型','where',"A: ______ are my socks?  B: They're under the bed.",["Where","What","Who","How"],"回答是位置「在床底下」，所以問 Where。"),
+M('句型','where',"A: Where is the cat?  B: ______ on the sofa.",["It's","They're","It","Its"],"the cat 單數 → It’s（= It is）。Its 是「它的」，不能當主詞加動詞。"),
+M('單字','prep',"The lamp is ___ the desk.（檯燈在書桌上）",["on","in","under","behind"],"放在表面上用 on。"),
+M('單字','prep',"The ball is ___ the box.（球在盒子裡）",["in","on","next to","under"],"在…裡面用 in。"),
+M('單字','prep',"The bookcase is ______ the window.（書櫃在窗戶旁邊）",["next to","in front","behind of","under to"],"「在旁邊」是 next to；in front 後面要接 of；behind 不加 of。"),
+M('文法','imp',"______ the door, please. It's cold.",["Close","Closes","Closing","To close"],"祈使句用原形動詞開頭：Close the door."),
+M('文法','imp',"______ in the library.（不要在圖書館講話）",["Don't talk","Not talk","Doesn't talk","No talk you"],"否定祈使句：Don’t + 原形動詞。"),
+M('文法','lets',"Let's ______ our room together.",["clean","cleans","to clean","cleaning"],"Let’s 後面接原形動詞 clean。"),
+F('文法','lets',"我們一起去公園吧！ ______ go to the park.",["let's","let us"],"「我們一起…吧」用 Let’s + 原形動詞。")]},
+{id:'b1l4',no:'L4',title:'I Can Listen to Their Songs Again and Again',theme:'能力、行人交通安全',
+pts:{can:{t:'can 肯定句',r:'can 是助動詞，後面一定接原形動詞，主詞是第三人稱也不加 s：She can sing.'},
+cann:{t:"can 否定與問句",r:'否定：can’t / cannot + 原形。問句：Can + 主詞 + 原形？ 簡答 Yes, I can. / No, I can’t. 不用 do / does。'},
+safe:{t:'交通安全用語',r:'cross the street 過馬路、look left and right 左右看、traffic light 紅綠燈、crosswalk 斑馬線；綠燈才可以過馬路。'}},
+read:{title:"Amy's Band",text:"Amy loves music. She can sing very well, and she can play the piano. But she can't play the drums. Her friend Ben can play the drums, but he can't sing at all. They want to start a band. \"We can practice after school,\" says Ben. \"And we can listen to our favorite songs again and again!\""},
+qs:[
+M('文法','can',"My little brother can ______ a bike.",["ride","rides","riding","to ride"],"can 後面接原形動詞 ride，不加 s 也不加 ing。"),
+M('文法','cann',"A: Can you swim?  B: ______",["Yes, I can.","Yes, I do.","Yes, I can swim it.","Yes, you can."],"用 Can 問就用 can 答；問 you 答 I：Yes, I can."),
+M('文法','cann',"She ______ play the guitar. She can only play the piano.",["can't","isn't","don't","not can"],"can 的否定是 can’t（cannot），不是 not can。"),
+M('文法','cann',"下列哪一句正確？",["Can he sing?","Can he sings?","Does he can sing?","He can sings."],"Can 問句後面接原形動詞，不能和 does 一起用。"),
+M('單字','safe',"Look ______ and right before you cross the street.",["left","front","top","back"],"過馬路前要 look left and right（左右看）。"),
+M('單字','safe',"You can cross the street when the light is ______.",["green","red","black","blue"],"綠燈（green）才能過馬路。"),
+F('句型','can',"I can listen to their songs again and ______.（一再地聽）",["again"],"again and again 是「一再地」，本課課名的重要片語。"),
+M('閱讀','cann',"根據短文，What can't Amy do?",["Play the drums.","Sing.","Play the piano.","Listen to songs."],"文中說 But she can’t play the drums. 唱歌和彈琴她都會。"),
+M('閱讀','can',"根據短文，When can they practice?",["After school.","In the morning.","On Sunday.","At lunch."],"Ben 說 We can practice after school.")]},
+{id:'b1l5',no:'L5',title:'What Are You Doing?',theme:'時間、星期、視訊交流',
+pts:{prog:{t:'現在進行式',r:'be 動詞（am/is/are）+ V-ing，表示「正在…」。問句 be 動詞放句首：Is he sleeping? 常搭配 now、Look!、Listen!'},
+ing:{t:'V-ing 拼字',r:'一般加 ing；不發音 e 去 e 加 ing（write→writing）；短母音 + 單一子音要重複字尾（run→running, swim→swimming）。'},
+time:{t:'What time / What day',r:'What time is it? → It’s 7:30 (seven thirty).　What day is today? → It’s Friday. 時間不要加 at，「幾點整」才用 o’clock。'},
+vocab:{t:'星期單字',r:'Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday（首字母大寫）。'}},
+qs:[
+M('文法','prog',"Look! The boys ______ basketball.",["are playing","is playing","play are","playing"],"Look! 表示正在發生，用現在進行式；the boys 是複數，be 動詞用 are。"),
+M('文法','ing',"run → ______",["running","runing","runeing","runs"],"run 是短母音 + 單一子音，要重複 n 再加 ing。"),
+M('文法','ing',"write → ______",["writing","writting","writeing","writes"],"字尾不發音的 e 要去掉再加 ing：writing（t 不重複）。"),
+M('句型','prog',"A: What are you doing?  B: ______",["I'm doing my homework.","I do my homework.","Yes, I am.","I'm do my homework."],"問「正在做什麼」要用進行式回答：I’m + V-ing。"),
+M('文法','prog',"A: Is Kevin sleeping now?  B: ______ He's watching TV.",["No, he isn't.","No, he doesn't.","Yes, he is.","No, he not."],"用 Is 問就用 is 答；後面說他在看電視，所以是 No, he isn’t."),
+M('句型','time',"A: What time is it?  B: ______",["It's seven thirty.","It's Monday.","It's seven thirty o'clock.","It's at seven thirty."],"問時間答 It’s + 時間。o’clock 只用在整點，不和 thirty 連用。"),
+M('句型','time',"A: What day is today?  B: ______",["It's Friday.","It's May 5th.","It's sunny.","It's three."],"What day 問星期幾；問日期是 What’s the date。"),
+M('單字','vocab',"The day after Tuesday is ______.",["Wednesday","Monday","Thursday","Sunday"],"星期二的下一天是星期三 Wednesday（注意拼字中間的 d 不發音）。"),
+O('句型','prog',"排出：我姊姊正在視訊通話。",["sister","is","My","a video call","making","."],"My sister is making a video call .","現在進行式：主詞 + is + V-ing。make 去 e 加 ing。")]},
+{id:'b1l6',no:'L6',title:'Are There Any Shelves Outside the Door?',theme:'學校設施、文化差異',
+pts:{there:{t:'There is / There are',r:'表示「某地有…」。後面接單數用 is、複數用 are；兩個以上名詞時看最靠近的那一個（就近原則）。不可用 There have / has。'},
+thereq:{t:'There 的否定與問句',r:'否定：There isn’t / aren’t any…　問句：Is / Are there any…? 簡答 Yes, there is/are. No, there isn’t/aren’t. 否定與問句用 any。'},
+vocab:{t:'學校設施單字',r:'library 圖書館、gym 體育館、nurse’s office 健康中心、shelf 架子（複數 shelves）、classroom 教室、playground 操場。'}},
+read:{title:'Shoes at School',text:"In many schools in Japan, students take off their shoes before they go into the school. There are shoe shelves near the door, and students put their shoes there. Then they wear indoor shoes. In many schools in the U.S., there aren't any shoe shelves. Students wear the same shoes inside and outside. Is there a shoe shelf at your school?"},
+qs:[
+M('文法','there',"There ______ a library in our school.",["is","are","have","has"],"a library 是單數，用 There is。There 句型不用 have / has。"),
+M('文法','there',"There ______ two shelves outside the door.",["are","is","have","be"],"two shelves 是複數，用 There are。shelf 的複數是 shelves。"),
+M('文法','there',"There ______ a book and two pens on the desk.",["is","are","has","have"],"就近原則：最靠近的是 a book（單數），所以用 is。"),
+M('文法','thereq',"A: Are there any students in the gym?  B: ______",["Yes, there are.","Yes, they are.","Yes, there is.","Yes, it is."],"用 Are there 問，用 there are 答。"),
+M('文法','thereq',"There aren't ______ chairs in the room.",["any","some","a","an"],"否定句用 any；some 用在肯定句。"),
+M('單字','vocab',"When you are sick at school, go to the ______.",["nurse's office","library","gym","playground"],"在學校生病要去 nurse’s office（健康中心）。"),
+M('文法','there',"下列哪一句正確？",["There is a gym in our school.","There has a gym in our school.","There are a gym in our school.","There is gyms in our school."],"There is + 單數名詞。不可用 There has。"),
+M('閱讀','there',"根據短文，Where do Japanese students put their shoes?",["On the shoe shelves near the door.","In their classroom.","Under their desks.","In their bags."],"文中說 There are shoe shelves near the door, and students put their shoes there."),
+M('閱讀','thereq',"根據短文，下列何者正確？",["Many U.S. schools don't have shoe shelves.","Japanese students wear outdoor shoes inside.","All U.S. schools have shoe shelves.","Japanese students don't wear shoes at school."],"文中說美國許多學校 there aren’t any shoe shelves。日本學生在校內換穿室內鞋。")]}
+]},
+{id:'b3',name:'八上・第三冊',lessons:[
+{id:'b3l1',no:'L1',title:'It Rained a Lot Yesterday',theme:'天氣與季節',
+pts:{wq:{t:'天氣問答',r:'How’s the weather? = What’s the weather like? → It’s sunny / rainy / cold. 用 It 當主詞。'},
+wadj:{t:'天氣名詞→形容詞',r:'rain→rainy、sun→sunny（重複 n）、wind→windy、cloud→cloudy、snow→snowy。動詞：It rains. It snowed.'},
+past:{t:'過去式',r:'yesterday、last…、…ago 用過去式。規則加 -ed；不規則 go→went、is→was。問句 Did + 原形？ 簡答 Yes, it did.'}},
+qs:[
+M('句型','wq',"A: How's the weather in Taipei?  B: ______",["It's rainy.","It's rain.","It rainy.","It's raining day."],"It’s + 形容詞 rainy。rain 是名詞/動詞，不能直接接在 It’s 後。"),
+M('句型','wq',"What's the weather ______ in Tainan?",["like","as","for","about"],"固定句型 What’s the weather like? 意思同 How’s the weather?"),
+M('文法','past',"It ______ a lot yesterday.",["rained","rains","is raining","rain"],"yesterday 是過去時間，用過去式 rained。"),
+M('單字','wadj',"下列哪一組「名詞→形容詞」是錯的？",["snow → snowly","sun → sunny","wind → windy","cloud → cloudy"],"snow 的形容詞是 snowy。sun 要重複 n 變 sunny。"),
+M('文法','past',"We ______ to the beach last Sunday, but it was cloudy.",["went","go","goes","going"],"last Sunday 是過去，go 的過去式是不規則的 went。"),
+M('文法','past',"A: Did it snow on Hehuanshan last week?  B: ______",["Yes, it did.","Yes, it was.","Yes, it snowed it.","Yes, it does."],"用 Did 問就用 did 答。"),
+F('文法','past',"Yesterday was hot. It ______ 35°C.（填 be 動詞）",["was"],"yesterday 是過去，It 的 be 動詞過去式是 was。")]},
+{id:'b3l2',no:'L2',title:"Why Didn't You See a Doctor?",theme:'感冒照護',
+pts:{give:{t:'授與動詞（to / for）',r:'give/pass/send/show/tell sb sth = sth to sb；make/buy/cook sth for sb。兩個受詞時「人」在前不用介系詞：give him some medicine。'},
+cause:{t:'because / so / because of',r:'because + 句子（原因），so + 句子（結果），兩者不可同句使用。because of + 名詞：because of the typhoon。'},
+why:{t:'Why 問句',r:'Why didn’t you…? 用 Because… 回答。過去式否定問句：Why didn’t + 主詞 + 原形？'}},
+qs:[
+M('文法','give',"My mom made soup ______ me.",["for","to","at","with"],"make 屬於「為某人做」，用 for：make sth for sb。"),
+M('文法','give',"Can you pass the salt ______ me?",["to","for","at","on"],"pass 是「遞給」，用 to：pass sth to sb。"),
+M('文法','give',"I gave ______.",["him some medicine","some medicine him","to him some medicine","him to some medicine"],"give + 人 + 物（不加介系詞），或 give + 物 + to + 人。"),
+M('文法','cause',"I didn't go to school ______ I had a fever.",["because","so","because of","but"],"後面是原因（發燒），且接完整句子，用 because。"),
+M('文法','cause',"I had a bad cold, ______ I saw a doctor.",["so","because","because of","or"],"前因後果，後面是結果，用 so。"),
+M('文法','cause',"He stayed home ______ the typhoon.",["because of","because","so","and"],"the typhoon 是名詞，不是句子，所以用 because of。"),
+M('句型','why',"A: Why ______ you see a doctor?  B: Because I felt better.",["didn't","don't","weren't","not"],"回答用過去式 felt，問句也要過去：Why didn’t you see…? see 是一般動詞，用 did 不用 were。"),
+M('文法','cause',"下列哪一句是錯的？",["Because I was sick, so I stayed home.","I was sick, so I stayed home.","I stayed home because I was sick.","I stayed home because of my cold."],"because 與 so 不能出現在同一句，中文「因為…所以…」英文只能選一個。")]},
+{id:'b3l3',no:'L3',title:'Tina and Billy Were Looking for Water',theme:'寓言故事',
+pts:{pprog:{t:'過去進行式',r:'was/were + V-ing，表示「過去某時正在…」：At 8 last night, I was reading. 問句 Were you…? → Yes, I was.'},
+when:{t:'過去進行式 + when',r:'長動作用過去進行式，突然插入的短動作用過去式：I was taking a shower when the phone rang.'},
+conj:{t:'before / after 連接詞',r:'before 在…之前、after 在…之後，後面接句子。表時間的子句用現在式代替未來。'}},
+read:{title:'The Crow and the Pitcher（伊索寓言）',text:"One hot day, a thirsty crow was flying over a field. It was looking for water. Then it saw a pitcher. There was a little water at the bottom, but the crow couldn't reach it. The crow thought for a while. Then it picked up small stones and dropped them into the pitcher one by one. After it dropped many stones, the water came up. Finally, the crow drank the water."},
+qs:[
+M('文法','pprog',"Tina ______ for water at that time.",["was looking","looked for was","is looking","were looking"],"at that time（那時）表示過去某時正在做，用 was + V-ing；Tina 是單數用 was。"),
+M('文法','pprog',"What ______ you doing at eight last night?",["were","did","was","are"],"last night 的進行中動作用過去進行式；you 配 were。"),
+M('文法','when',"I was taking a shower when the phone ______.",["rang","was ringing","rings","ring"],"洗澡是持續動作（過去進行式），電話響是突然發生的短動作，用過去式 rang。"),
+M('文法','conj',"Wash your hands ______ you eat.",["before","after","so","because"],"吃飯「之前」洗手，用 before。"),
+M('文法','pprog',"A: Were they sleeping when you got home?  B: ______",["No, they weren't.","No, they didn't.","No, they wasn't.","No, they aren't."],"用 Were 問就用 were 答；they 配 were。"),
+M('閱讀','pprog',"根據故事，What was the crow doing when it saw the pitcher?",["It was flying over a field.","It was drinking water.","It was sleeping.","It was picking up stones."],"第一句：a thirsty crow was flying over a field…Then it saw a pitcher."),
+M('閱讀','conj',"根據故事，Why did the crow drop stones into the pitcher?",["To make the water come up.","To break the pitcher.","To play a game.","To build a nest."],"After it dropped many stones, the water came up. 烏鴉想讓水位上升才能喝到水。")]},
+{id:'b3l4',no:'L4',title:'I Want to Be a YouTuber',theme:'職業探索',
+pts:{inf:{t:'接不定詞的動詞',r:'want / hope / decide / plan / need + to V：I want to be a YouTuber.'},
+ger:{t:'接動名詞的動詞',r:'enjoy / finish / practice / keep / mind + V-ing：He enjoys making videos. like / love / start 兩者皆可。'},
+subj:{t:'動名詞當主詞、虛主詞 it',r:'V-ing 當主詞視為單數：Singing is fun. 不定詞當主詞常改用虛主詞：It is important to follow your dream.'}},
+qs:[
+M('文法','inf',"I want ______ a YouTuber.",["to be","be","being","am"],"want 後面接 to V：want to be。"),
+M('文法','ger',"My brother enjoys ______ videos.",["making","to make","make","makes"],"enjoy 後面只能接 V-ing。"),
+M('文法','ger',"下列哪個動詞後面「只能」接 V-ing？",["finish","want","decide","hope"],"finish 只接 V-ing；want / decide / hope 都接 to V。"),
+M('文法','subj',"______ English songs is fun.",["Singing","Sing","Sings","Sang"],"動詞要當主詞得變成動名詞 Singing，且視為單數配 is。"),
+M('文法','subj',"It is important ______ your dream.",["to follow","follow","following","follows"],"虛主詞 It 代替真正主詞 to follow your dream。"),
+M('文法','inf',"Kevin decided ______ a vlog about cooking.",["to start","starting","start","starts"],"decide 後面接 to V。"),
+F('文法','ger',"Do you like ______ (cook)?",["cooking","to cook"],"like 後面接 V-ing 或 to V 都可以：cooking / to cook。")]},
+{id:'b3l5',no:'L5',title:'How Long Will We Stay in Bangkok?',theme:'旅行計畫',
+pts:{fut:{t:'未來式 will / be going to',r:'will + 原形；be going to + 原形（已有計畫或有跡象）。不可寫 will going to、will stays。'},
+cost:{t:'花費動詞',r:'物 + cost + 人 + 錢；人 + spend + 錢/時間 + on 物 / V-ing；人 + pay + 錢 + for 物；It takes + 人 + 時間 + to V。'},
+hl:{t:'How long 問句',r:'How long 問時間長短，回答 For a week. / Three days. 與 How（如何）、When（何時）區分。'}},
+qs:[
+M('文法','fut',"We ______ in Bangkok for five days next month.",["will stay","stayed","stays","are stay"],"next month 是未來，用 will + 原形 stay。"),
+M('文法','fut',"Look at the dark clouds. It ______ rain.",["is going to","will going to","going to","is going"],"看到烏雲有跡象，用 be going to + 原形。"),
+M('文法','cost',"The ticket ______ me 3,000 dollars.",["cost","spent","paid","took"],"主詞是「物」（ticket），用 cost：物 + cost + 人 + 錢。"),
+M('文法','cost',"I ______ 500 dollars on this shirt.",["spent","cost","paid","took"],"人 + spend + 錢 + on + 物。"),
+M('文法','cost',"It ______ us two hours to get to the airport.",["took","spent","cost","paid"],"It takes + 人 + 時間 + to V。"),
+M('文法','cost',"Dad ______ 200 dollars for the taxi.",["paid","spent","cost","took"],"人 + pay + 錢 + for + 物。"),
+M('句型','hl',"A: How long will you stay?  B: ______",["For a week.","By plane.","It's 2,000 dollars.","Next Monday."],"How long 問多久，答 For a week。By plane 回答 How，Next Monday 回答 When。")]},
+{id:'b3l6',no:'L6',title:"How Do We Get to Joe's House?",theme:'交通工具、問路',
+pts:{by:{t:'交通工具的說法',r:'by + 交通工具（不加 a/the）：by bus, by MRT。走路是 on foot。動詞說法：take the bus / ride a bike / drive a car。'},
+dir:{t:'問路與指路',r:'How do I get to…? / Where is…? 回答：Go straight. Turn left/right at… Walk along… It’s on your right.'},
+loc:{t:'位置介系詞片語',r:'between A and B 在 A 和 B 之間、across from 在…對面、next to 在…旁邊、in front of 在…前面。'}},
+qs:[
+M('單字','by',"A: How do you go to school?  B: I go to school ______ bus.",["by","on","in","take"],"by + 交通工具，中間不加 a / the。"),
+M('單字','by',"I ______ the MRT to work.",["take","by","ride by","go"],"用動詞表達交通方式：take the MRT。"),
+M('單字','by',"I go to school ______ foot.",["on","by","with","in"],"走路是特例：on foot。"),
+M('句型','dir',"Go straight and turn ______ at the second corner.",["left","at left","to left side","lefts"],"turn left / turn right，不加 at 或 to。"),
+M('單字','loc',"The bank is ______ the post office and the park.",["between","next","across","in front"],"「在 A 和 B 之間」：between A and B。"),
+M('單字','loc',"The bookstore is ______ the school. You can see it when you walk out of the school gate.",["across from","between","in","behind of"],"走出校門就看得到，在學校「對面」：across from。"),
+M('句型','dir',"A: Excuse me. ______ the train station?  B: Walk along this street and…",["How do I get to","Where I can find","How can I going to","What is"],"問路：How do I get to + 地點？疑問句要用正確語序。")]}
+]},
+{id:'b5',name:'九上・第五冊',lessons:[
+{id:'b5l1',no:'L1',title:'Have You Ever Tried These Dishes?',theme:'飲食文化',
+pts:{pp:{t:'現在完成式',r:'have/has + 過去分詞，表經驗、完成或持續到現在。Have you ever + p.p.? 不可與 yesterday、last week 等明確過去時間連用。'},
+sf:{t:'since / for',r:'since + 時間點（since 2020）、for + 一段時間（for six years）。'},
+ay:{t:'already / yet / been / gone',r:'already 用肯定句、yet 用否定及問句句尾。have been to 去過（已回來），have gone to 已去（人不在這）。'},
+tr:{t:'轉折語',r:'However（然而）表相反；Also（也）表補充；So（所以）表結果。'}},
+qs:[
+M('文法','pp',"Have you ever ______ stinky tofu?",["tried","try","trying","tries"],"現在完成式 have + 過去分詞 tried。"),
+M('文法','sf',"I have lived here ______ 2020.",["since","for","at","from"],"2020 是時間點，用 since。"),
+M('文法','sf',"She has studied English ______ six years.",["for","since","in","at"],"six years 是一段時間，用 for。"),
+M('文法','ay',"A: Have you finished lunch ___?  B: Yes, I've ___ finished it.",["yet / already","already / yet","yet / yet","already / already"],"問句句尾用 yet；肯定句用 already。"),
+M('文法','ay',"I ______ to Japan twice. I loved the ramen there.",["have been","have gone","has been","went already"],"去過（並回來）用 have been to；主詞 I 用 have。"),
+M('文法','pp',"下列哪一句是錯的？",["I have seen that movie yesterday.","I saw that movie yesterday.","I have seen that movie twice.","I have never seen that movie."],"yesterday 是明確的過去時間，只能用過去式 saw。"),
+M('句型','tr',"The dish looks strange. ______, it tastes great.",["However","Because","So","Also"],"前後語意相反（看起來怪，吃起來棒），用 However。")]},
+{id:'b5l2',no:'L2',title:'Are You Interested in Trying Food Delivery Apps?',theme:'科技與生活習慣',
+pts:{part:{t:'情緒形容詞 -ed / -ing',r:'-ed 描述「人的感受」（I’m bored）；-ing 描述「事物帶給人的感覺」（The movie is boring）。'},
+that:{t:'that 名詞子句',r:'think / know / hope / believe + that + 完整句子，that 可省略：I think (that) online shopping saves time.'},
+prep:{t:'形容詞 + 介系詞 + V-ing',r:'be interested in、be excited about、be good at，介系詞後接 V-ing：interested in trying。'}},
+qs:[
+M('文法','prep',"I'm interested ______ food delivery apps.",["in","on","at","for"],"固定搭配 be interested in。"),
+M('文法','part',"The movie was so ______ that I fell asleep.",["boring","bored","bore","bores"],"描述電影（事物）讓人覺得無聊，用 -ing：boring。"),
+M('文法','part',"Tom was ______ at the news.",["surprised","surprising","surprise","surprises"],"描述人（Tom）的感受，用 -ed：surprised。"),
+M('文法','that',"I think ______ online shopping saves time.",["that","what","which","if"],"think 後面接 that 名詞子句，that 後是完整句子。"),
+M('文法','part',"下列哪一句正確？",["The trip is exciting.","I'm exciting about the trip.","The trip is excited.","I'm excite about the trip."],"事物用 -ing（The trip is exciting）；人的感受要說 I’m excited about…"),
+M('文法','prep',"Are you interested in ______ this app?",["trying","try","to try","tried"],"介系詞 in 後面接 V-ing。"),
+F('單字','part',"這個遊戲很令人困惑。 This game is ______.（confuse）",["confusing"],"遊戲是「事物」讓人困惑，用 -ing：confusing。")]},
+{id:'b5l3',no:'L3',title:"Men and Women Can Do the Same Jobs, Can't They?",theme:'性別平權',
+pts:{pass:{t:'被動語態',r:'be + 過去分詞（+ by 行為者）。時態由 be 動詞表現：is cleaned（現在）、was built（過去）、can be done（助動詞）。'},
+tag:{t:'附加問句',r:'前肯後否、前否後肯；助動詞或 be 動詞對應，代名詞代主詞：She isn’t…, is she? You like…, don’t you? Let’s…, shall we?'}},
+qs:[
+M('文法','pass',"English ______ in many countries.",["is spoken","speaks","is speaking","spoken"],"英語「被說」，用被動 is + spoken。"),
+M('文法','pass',"This bridge ______ in 1990.",["was built","built","is built","was build"],"1990 是過去，被動用 was + 過去分詞 built。"),
+M('文法','pass',"The cake was made ______ my sister.",["by","for","with","from"],"被動語態的行為者用 by 帶出。"),
+M('文法','tag',"Men and women can do the same jobs, ______?",["can't they","can they","don't they","aren't they"],"前句肯定用 can，附加問句用否定 can’t they。"),
+M('文法','tag',"She isn't a nurse, ______?",["is she","isn't she","does she","doesn't she"],"前否後肯：isn’t → is she。"),
+M('文法','tag',"You like coffee, ______?",["don't you","do you","aren't you","isn't it"],"一般動詞現在式肯定句，附加問句用 don’t you。"),
+M('文法','pass',"「People clean the room every day.」改成被動語態：",["The room is cleaned every day.","The room cleans every day.","The room is clean every day.","The room was cleaned by people every day."],"現在式被動：is + cleaned。原句是現在式，不改成過去。"),
+M('文法','tag',"Let's go to the library, ______?",["shall we","don't we","will you","aren't we"],"Let’s 開頭的附加問句固定用 shall we。")]},
+{id:'b5l4',no:'L4',title:'Do You Know What These Words Mean?',theme:'新創字、表情符號',
+pts:{wh:{t:'wh- 名詞子句',r:'疑問句放進句子裡要改成「直述句語序」：Do you know what this word means?（不是 what does this word mean）。'},
+wif:{t:'whether / if 名詞子句',r:'Yes/No 問句放進句子用 whether / if：I don’t know whether he will come (or not).'},
+whto:{t:'疑問詞 + to V',r:'what to do、how to use、where to go，等於 what I should do。'}},
+qs:[
+M('文法','wh',"Do you know what this word ______?",["means","does it mean","mean","is mean"],"名詞子句用直述句語序：what this word means（主詞單數，動詞加 s）。"),
+M('文法','wh',"Can you tell me where ______?",["the station is","is the station","does the station","the station"],"直述句語序：where + 主詞 + 動詞 → where the station is。"),
+M('文法','wif',"I don't know ______ he will come or not.",["whether","that","what","which"],"後面有 or not，是 Yes/No 的內容，用 whether。"),
+M('文法','whto',"I don't know what ______ next.",["to do","doing","do","to doing"],"疑問詞 + to V：what to do。"),
+M('文法','whto',"Please tell me how ______ this emoji.",["to use","using","use","used"],"how to use：如何使用。"),
+M('文法','wh',"下列哪一句正確？",["I wonder why he is late.","I wonder why is he late.","I wonder why does he late.","I wonder why late he is."],"名詞子句要直述句語序：why he is late。"),
+F('文法','wh',"我不知道她幾歲。 I don't know how old she ______.",["is"],"how old she is，be 動詞放在主詞後面。")]},
+{id:'b5l5',no:'L5',title:'The Amazing Candy That Cleans Your Teeth',theme:'問題解決',
+pts:{post:{t:'後位修飾（介系詞片語）',r:'介系詞片語放在名詞後修飾：the book on the desk、the girl in the red dress。'},
+relS:{t:'主格關係代名詞',r:'先行詞是人用 who / that，是物用 which / that；關代後動詞要配合先行詞單複數：students who are…'}},
+read:{title:'Small Ideas, Big Help',text:"Some inventors solve big problems with small ideas. A student who hated brushing his teeth made a candy that cleans your teeth. Another team built a bottle that turns dirty water into clean water. People who live in places without clean water can use it. These inventors show us that a good idea can start from a problem in our daily lives."},
+qs:[
+M('文法','relS',"The candy ______ cleans your teeth is amazing.",["that","who","whose","what"],"先行詞 candy 是物，主格關代用 that / which。"),
+M('文法','post',"The book ______ the desk is mine.",["on","who","that","it"],"介系詞片語 on the desk 放在名詞後面修飾 the book。"),
+M('文法','relS',"I have a friend ______ speaks three languages.",["who","which","whose","he"],"先行詞 friend 是人，主格關代用 who。"),
+M('文法','relS',"The students who ______ in the gym are my classmates.",["are","is","be","being"],"先行詞 students 是複數，關代後的 be 動詞用 are。"),
+M('文法','relS',"合併句子：I know a man. He can fix this.",["I know a man who can fix this.","I know a man he can fix this.","I know a man which can fix this.","I know a man who he can fix this."],"用 who 取代 He，不可再保留 he。"),
+M('閱讀','relS',"根據短文，Who can use the special bottle?",["People who live in places without clean water.","Students who hate brushing teeth.","People who make candy.","Inventors who have big ideas."],"文中：People who live in places without clean water can use it."),
+M('閱讀','post',"這篇短文的主旨是什麼？",["Good ideas can start from daily problems.","Candy is bad for your teeth.","Clean water is expensive.","Only students can be inventors."],"最後一句點出主旨：a good idea can start from a problem in our daily lives.")]},
+{id:'b5l6',no:'L6',title:'Are You One of the Customers Who Companies Trick?',theme:'消費行為',
+pts:{relO:{t:'受格關係代名詞',r:'關代在子句中當受詞：人用 who(m) / that、物用 which / that，且可以省略：the phone (that) I bought。'},
+whose:{t:'所有格關代 whose',r:'whose + 名詞，表示「…的」：a friend whose father is a pilot。人和物都可用。'}},
+read:{title:'Smart Shopper',text:"Stores use many tricks. A price of $99 looks much cheaper than $100, but it is only one dollar less. \"Buy one, get one free\" makes customers buy things that they don't really need. Some stores put the candy that children love near the checkout. Smart shoppers who make a list before shopping usually spend less money."},
+qs:[
+M('文法','relO',"He is the singer ______ I like most.",["whom","whose","which","what"],"先行詞是人、在子句中當 like 的受詞，用 whom（也可用 who / that，或省略）。"),
+M('文法','relO',"The phone ______ I bought yesterday is broken.",["that","who","whose","what"],"先行詞是物，受格關代用 that / which（可省略）。"),
+M('文法','whose',"I have a friend ______ father is a pilot.",["whose","who","which","that"],"「朋友的」爸爸，表示所有關係，用 whose + 名詞。"),
+M('文法','relO',"下列哪一句的關係代名詞可以省略？",["The bag that I bought is cheap.","The boy who sits next to me is Tom.","The app that helps me study is free.","I have a cat which runs fast."],"只有受格關代可省略。I bought the bag，that 是受詞；其他句的關代都是主詞。"),
+M('文法','relO',"Are you one of the customers ______ companies trick?",["who","whose","which","where"],"customers 是人，在子句中當 trick 的受詞，用 who(m)。"),
+M('文法','whose',"The store ______ prices are low is always crowded.",["whose","who","which","that"],"「商店的」價格：whose prices。"),
+M('閱讀','relO',"根據短文，Which shoppers usually spend less money?",["Shoppers who make a list.","Shoppers who like candy.","Shoppers who buy one get one free.","Shoppers who pay $99."],"最後一句：Smart shoppers who make a list before shopping usually spend less money.")]}
+]}];
+
+/* ---------- 各課單字（依各課主題整理的國中常用字） 格式：英文|詞性|中文|補充 ---------- */
+const VOCAB={
+b1g:"hello|int.|哈囉、你好;name|n.|名字;friend|n.|朋友;teacher|n.|老師;student|n.|學生;classmate|n.|同學;fine|adj.|很好的;old|adj.|老的；…歲的|How old are you? 問年紀;year|n.|年；歲|thirteen years old 13 歲;thirteen|num.|十三;fifteen|num.|十五|five 變 fif-;forty|num.|四十|沒有 u，別寫成 fourty;meet|v.|認識、遇見|Nice to meet you.",
+b1l1:"father|n.|父親;mother|n.|母親;brother|n.|兄弟;sister|n.|姊妹;uncle|n.|叔叔、伯伯、舅舅;aunt|n.|阿姨、姑姑、嬸嬸;cousin|n.|堂（表）兄弟姊妹;grandpa|n.|爺爺、外公;young|adj.|年輕的|反義詞 old;tall|adj.|高的|反義詞 short;kind|adj.|親切的;nurse|n.|護理師;cook|n.|廚師|也可當動詞「煮」;farmer|n.|農夫;police officer|n.|警察",
+b1l2:"animal|n.|動物;rabbit|n.|兔子;turtle|n.|烏龜;elephant|n.|大象;giraffe|n.|長頸鹿;monkey|n.|猴子|複數 monkeys（母音+y 直接加 s）;fox|n.|狐狸|複數 foxes;mouse|n.|老鼠|複數 mice;sheep|n.|綿羊|單複數同形;bird|n.|鳥;cute|adj.|可愛的;box|n.|盒子|複數 boxes;these|pron.|這些|this 的複數",
+b1l3:"room|n.|房間;bed|n.|床;desk|n.|書桌;chair|n.|椅子;sofa|n.|沙發;lamp|n.|檯燈;window|n.|窗戶;door|n.|門;bookcase|n.|書櫃;under|prep.|在…下面;behind|prep.|在…後面;next to|prep.|在…旁邊;clean|v.|打掃|也可當形容詞「乾淨的」;idea|n.|點子、想法",
+b1l4:"sing|v.|唱歌;song|n.|歌曲;dance|v.|跳舞;swim|v.|游泳|swimming 要重複 m;ride|v.|騎|ride a bike 騎腳踏車;guitar|n.|吉他;piano|n.|鋼琴;drum|n.|鼓|play the drums 打鼓;listen|v.|聽|listen to + 東西;again|adv.|再一次;street|n.|街道;cross|v.|穿越;light|n.|燈|traffic light 紅綠燈;safe|adj.|安全的",
+b1l5:"time|n.|時間;o'clock|adv.|…點鐘|只用在整點;morning|n.|早上;Monday|n.|星期一;Wednesday|n.|星期三|中間的 d 不發音;Thursday|n.|星期四;Saturday|n.|星期六;homework|n.|作業|不可數，不加 s;sleep|v.|睡覺;watch|v.|觀看|watch TV;write|v.|寫|writing 去 e 加 ing;now|adv.|現在;video call|n.|視訊通話",
+b1l6:"school|n.|學校;library|n.|圖書館;gym|n.|體育館;playground|n.|操場;classroom|n.|教室;shelf|n.|架子|複數 shelves;shoe|n.|鞋子;outside|prep.|在…外面;inside|prep.|在…裡面;any|adj.|任何的|用在否定句與問句;nurse's office|n.|健康中心;different|adj.|不同的;culture|n.|文化",
+b3l1:"weather|n.|天氣;rain|v./n.|下雨；雨;rainy|adj.|下雨的;sunny|adj.|晴朗的|sun 要重複 n;cloudy|adj.|多雲的;windy|adj.|颳風的;snow|v./n.|下雪；雪;hot|adj.|熱的;cold|adj.|冷的;warm|adj.|溫暖的;season|n.|季節;typhoon|n.|颱風;yesterday|adv.|昨天",
+b3l2:"doctor|n.|醫生|see a doctor 看醫生;cold|n.|感冒|have a cold;fever|n.|發燒;cough|v./n.|咳嗽;headache|n.|頭痛;medicine|n.|藥;sick|adj.|生病的;rest|v./n.|休息;soup|n.|湯;better|adj.|較好的|good / well 的比較級;hospital|n.|醫院;because|conj.|因為",
+b3l3:"story|n.|故事;crow|n.|烏鴉;thirsty|adj.|口渴的;look for|v.|尋找;stone|n.|石頭;drop|v.|使落下|過去式 dropped;bottom|n.|底部;reach|v.|碰到、搆到;finally|adv.|最後;field|n.|田野;pitcher|n.|水壺;smart|adj.|聰明的",
+b3l4:"job|n.|工作;future|n.|未來;dream|n.|夢想;video|n.|影片;enjoy|v.|喜愛、享受|後接 V-ing;decide|v.|決定|後接 to V;hope|v.|希望|後接 to V;important|adj.|重要的;engineer|n.|工程師;designer|n.|設計師;pilot|n.|飛行員;practice|v.|練習|後接 V-ing",
+b3l5:"travel|v.|旅行;trip|n.|旅程;ticket|n.|票;airport|n.|機場;hotel|n.|旅館;plan|n./v.|計畫;stay|v.|停留;cost|v.|（物）花費|過去式也是 cost;spend|v.|（人）花費|過去式 spent;pay|v.|付錢|過去式 paid;visit|v.|參觀、拜訪;passport|n.|護照;night market|n.|夜市",
+b3l6:"bus|n.|公車;train|n.|火車;MRT|n.|捷運;bike|n.|腳踏車;taxi|n.|計程車;walk|v.|走路;straight|adv.|直直地|go straight 直走;turn|v.|轉彎;left|n.|左邊;right|n.|右邊;corner|n.|轉角;station|n.|車站;across from|prep.|在…對面;between|prep.|在…之間|between A and B",
+b5l1:"dish|n.|菜餚;taste|v.|嚐起來;delicious|adj.|美味的;try|v.|嘗試|過去分詞 tried;ever|adv.|曾經;never|adv.|從未;already|adv.|已經;yet|adv.|尚未；已經（問句）;spicy|adj.|辣的;sour|adj.|酸的;however|adv.|然而;local|adj.|當地的",
+b5l2:"app|n.|應用程式;delivery|n.|外送、遞送;order|v.|訂購、點餐;online|adj.|線上的;interested|adj.|感興趣的|be interested in;boring|adj.|無聊的|描述事物;excited|adj.|興奮的|描述人的感受;surprised|adj.|驚訝的;convenient|adj.|方便的;habit|n.|習慣;technology|n.|科技;customer|n.|顧客",
+b5l3:"equal|adj.|平等的;gender|n.|性別;role|n.|角色;housework|n.|家事|不可數;choose|v.|選擇;same|adj.|相同的|the same;ability|n.|能力;career|n.|職業生涯;respect|v./n.|尊重;society|n.|社會;build|v.|建造|過去分詞 built;speak|v.|說|過去分詞 spoken",
+b5l4:"word|n.|字;mean|v.|意思是;meaning|n.|意思;emoji|n.|表情符號;message|n.|訊息;language|n.|語言;whether|conj.|是否;understand|v.|了解;wonder|v.|想知道;dictionary|n.|字典;express|v.|表達;create|v.|創造",
+b5l5:"amazing|adj.|令人驚奇的;candy|n.|糖果;invent|v.|發明;inventor|n.|發明家;problem|n.|問題;solve|v.|解決;teeth|n.|牙齒（複數）|單數 tooth;brush|v.|刷;bottle|n.|瓶子;dirty|adj.|髒的;daily|adj.|日常的;useful|adj.|有用的",
+b5l6:"company|n.|公司;trick|v./n.|欺騙；詭計;price|n.|價格;cheap|adj.|便宜的;expensive|adj.|昂貴的;free|adj.|免費的;discount|n.|折扣;checkout|n.|結帳處;list|n.|清單;shopper|n.|購物者;need|v.|需要;sale|n.|特價、拍賣"};
+for(const b of BOOKS)for(const l of b.lessons)l.words=(VOCAB[l.id]||'').split(';').filter(Boolean).map(x=>{const[en,pos,zh,x2]=x.split('|');return{en,pos,zh,x:x2||''}});
+const wNote=w=>({t:'單字 '+w.en,r:w.en+'（'+w.pos+'）'+w.zh+(w.x?'。'+w.x:'')});
+const wExp=w=>w.en+'（'+w.pos+'）＝'+w.zh+(w.x?'。補充：'+w.x:'');
+function vocabQ(l,w,type){
+ const others=shuf(l.words.filter(o=>o.en!==w.en)).slice(0,3);
+ const base={s:'單字',p:'__w',w:w.en,note:wNote(w),e:wExp(w)};
+ if(type===0)return Object.assign(base,{k:'mc',q:'「'+w.zh+'」（'+w.pos+'）的英文是？',o:[w.en,...others.map(o=>o.en)]});
+ if(type===1)return Object.assign(base,{k:'mc',q:w.en+'（'+w.pos+'）是什麼意思？',o:[w.zh,...others.map(o=>o.zh)]});
+ const n=w.en.replace(/[^A-Za-z]/g,'').length;
+ return Object.assign(base,{k:'fill',q:'拼出「'+w.zh+'」（'+w.pos+'）：開頭是 '+w.en[0]+'，共 '+n+' 個字母'+(/[ ']/.test(w.en)?'（含空格或撇號）':''),a:[w.en]});
+}
+function vocabItems(l,max){return shuf(l.words).slice(0,max||l.words.length).map((w,i)=>({q:vocabQ(l,w,i%3),l,id:l.id+'-w-'+w.en}))}
+const noteOf=it=>it.q.note||it.l.pts[it.q.p];
+
+/* ---------- 狀態 ---------- */
+const KEY='kx-eng-v1';
+const BADGES=[
+{id:'first',n:'起步',t:'完成第一次檢核'},
+{id:'combo5',n:'連擊',t:'一次檢核連對 5 題'},
+{id:'perfect',n:'滿分',t:'任一課拿到 100 分'},
+{id:'fixer',n:'剋星',t:'錯題再練全部答對'},
+{id:'reader',n:'閱讀',t:'閱讀題累計答對 6 題'},
+{id:'xp500',n:'勤學',t:'累積 500 XP'},
+{id:'b1',n:'七上',t:'七上每課都達 2 星'},
+{id:'b3',n:'八上',t:'八上每課都達 2 星'},
+{id:'b5',n:'九上',t:'九上每課都達 2 星'},
+{id:'words',n:'單字王',t:'任三課單字檢核達 3 星'}];
+let S={book:'b1',xp:0,badges:[],les:{},voc:{},vw:{},wrong:{},pt:{},sk:{},read:0};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)S=Object.assign(S,v)}catch(e){}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.data&&hot.data.S)S=Object.assign(S,hot.data.S);
+if(hot&&hot.snapshot)hot.snapshot(()=>({S}));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.?!,]/g,' ').replace(/\s+/g,' ').trim();
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const book=()=>BOOKS.find(b=>b.id===S.book);
+const findLes=id=>{for(const b of BOOKS)for(const l of b.lessons)if(l.id===id)return{b,l};return null};
+const starsOf=p=>p>=90?3:p>=70?2:p>=50?1:0;
+const starHTML=(n,cls)=>'<span class="'+(cls||'stars')+'" aria-label="'+n+' 顆星">'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'">★</i>').join('')+'</span>';
+const app=document.getElementById('app');
+let toastT;
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hide'),2600)}
+function award(id){if(S.badges.includes(id))return;S.badges.push(id);const b=BADGES.find(x=>x.id===id);toast('獲得徽章「'+b.n+'」：'+b.t)}
+
+function header(){
+ const done=BOOKS.reduce((n,b)=>n+b.lessons.filter(l=>S.les[l.id]).length,0);
+ document.getElementById('stats').innerHTML=
+ '<div class="stat"><b>'+S.xp+'</b><span>經驗值 XP</span></div><div class="stat"><b>'+S.badges.length+'/'+BADGES.length+'</b><span>徽章</span></div><div class="stat"><b>'+done+'</b><span>已檢核課數</span></div>';
+ document.getElementById('tabs').innerHTML=BOOKS.map(b=>'<button class="tab" data-book="'+b.id+'" aria-pressed="'+(b.id===S.book)+'">'+b.name+'</button>').join('');
+}
+
+/* ---------- 首頁：路線圖 + 徽章 + 弱點分析 ---------- */
+function home(){
+ header();
+ const B=book();
+ const wrongCnt=B.lessons.reduce((n,l)=>n+l.qs.filter((q,i)=>S.wrong[l.id+'-'+i]).length+l.words.filter(w=>S.wrong[l.id+'-w-'+w.en]).length,0);
+ const ww=[];for(const l of B.lessons)for(const w of l.words){const r=S.vw[l.id+':'+w.en];if(r&&r.c/r.t<.75)ww.push({w,acc:r.c/r.t})}ww.sort((a,b)=>a.acc-b.acc);
+ const sk=S.sk[B.id]||{};
+ const skills=['單字','句型','文法','閱讀'];
+ const weak=[];
+ for(const l of B.lessons)for(const k in l.pts){const r=S.pt[l.id+':'+k];if(r&&r.t>0&&r.c/r.t<.75)weak.push({l,k,r,acc:r.c/r.t})}
+ weak.sort((a,b)=>a.acc-b.acc||b.r.t-a.r.t);
+ app.innerHTML='<section class="band"><div class="wrap">'+
+ '<h2>'+B.name+' 闖關路線</h2><p class="lead">每站有「課程檢核」（句型、文法、閱讀）和「單字檢核」（看中選英、看英選中、拼字）。90 分以上 3 星、70 分 2 星、50 分 1 星。</p>'+
+ '<div class="route">'+B.lessons.map(l=>{const r=S.les[l.id];const st=r?r.stars:0;
+  const vr=S.voc[l.id];
+  return '<div class="stn"><span class="stamp '+(r?(st===3?'done gold':'done'):'')+'">'+(r?'<span>'+r.best+'<small>最佳</small></span>':(l.no.length>3?'<span style="font-size:15px;line-height:1.05;text-align:center">Get<br>Ready</span>':esc(l.no)))+'</span>'+
+  '<h3>'+esc(l.no==='Get Ready'?'Get Ready':l.no+' '+l.title)+'</h3><span class="th">'+esc(l.theme)+'</span>'+
+  '<div class="modes"><button class="mbtn" data-les="'+l.id+'"><b>課程檢核</b><span>'+(r?starHTML(r.stars)+' '+r.best+' 分':l.qs.length+' 題・未挑戰')+'</span></button><button class="mbtn" data-voc="'+l.id+'"><b>單字檢核</b><span>'+(vr?starHTML(vr.stars)+' '+vr.best+' 分':'全部 '+l.words.length+' 字・未挑戰')+'</span></button></div></div>'}).join('')+'</div>'+
+ '<div class="row" style="margin-top:18px">'+(wrongCnt?'<button class="btn warm" data-act="wrongbook">本冊錯題本再練（'+wrongCnt+' 題）</button>':'')+'<button class="btn alt" data-act="mix">本冊綜合隨機 10 題</button><button class="btn alt" data-act="vmix">本冊單字總複習 15 題</button><button class="btn alt" data-act="resetask">重設進度</button></div>'+
+ '<div id="rsbox" class="panel hide" style="margin-top:14px"><b>要重設哪些紀錄？</b><p class="small" style="margin:4px 0 12px">重設後分數、星等、錯題本與弱點分析會清空，無法復原。</p><div class="row"><button class="btn warm" data-act="resetbook">只重設'+B.name+'</button><button class="btn warm" data-act="resetall">重設全部（含 XP 與徽章）</button><button class="btn alt" data-act="resetno">取消</button></div></div>'+
+ '</div></section>'+
+ '<section class="band" style="padding-top:0"><div class="wrap grid2">'+
+ '<div class="panel"><h2>徽章牆</h2><p class="lead">收集徽章，看看你走了多遠。</p><div class="badges">'+BADGES.map(b=>'<div class="bd '+(S.badges.includes(b.id)?'on':'')+'"><div class="medal">'+b.n+'</div>'+esc(b.t)+'</div>').join('')+'</div></div>'+
+ '<div class="panel"><h2>弱點分析</h2><p class="lead">依你在'+B.name+'的作答紀錄計算。</p><div class="bars">'+skills.map(s=>{const r=sk[s];const p=r&&r.t?Math.round(r.c/r.t*100):null;
+  return '<div class="bar"><span>'+s+'</span><span class="trk"><i class="'+(p!==null&&p<70?'lo':'')+'" style="width:'+(p||0)+'%"></i></span><span class="v">'+(p===null?'—':p+'%')+'</span></div>'}).join('')+'</div>'+
+ (weak.length?'<ul class="weak">'+weak.slice(0,4).map(w=>'<li><b>'+esc(w.l.no)+'｜'+esc(w.l.pts[w.k].t)+'（答對 '+w.r.c+'/'+w.r.t+'）</b><div class="rule">'+esc(w.l.pts[w.k].r)+'</div></li>').join('')+'</ul>'
+  :'<p class="empty" style="margin-top:14px">'+(Object.keys(sk).length?'目前沒有答對率低於 75% 的觀念，表現很穩！':'還沒有作答紀錄。先挑一課試試看，這裡會列出最需要補強的觀念與說明。')+'</p>')+
+ (ww.length?'<h3 style="margin:18px 0 0">待加強單字</h3><div class="wchips">'+ww.slice(0,16).map(x=>'<span class="wchip"><b class="en">'+esc(x.w.en)+'</b> '+esc(x.w.zh)+'</span>').join('')+'</div>':'')+
+ '</div></div></section>'+
+ '<section class="band" style="padding-top:0"><div class="wrap"><details><summary>本冊各課重點與單字速查</summary>'+B.lessons.map(l=>'<h3 style="margin:18px 0 4px">'+esc(l.no+'　'+(l.no==='Get Ready'?'':l.title))+'</h3><div class="notes">'+Object.values(l.pts).map(p=>'<div class="note"><b>'+esc(p.t)+'</b>'+esc(p.r)+'</div>').join('')+'</div><p class="wordlist"><b>單字：</b>'+l.words.map(w=>'<span class="en">'+esc(w.en)+'</span> '+esc(w.zh)).join('　')+'</p>').join('')+
+ '<p class="small" style="margin-top:16px">課名與文法重點依康軒版 115 學年課程計畫整理；題目為依各課重點自編的練習題，非課本原文；單字為依各課主題整理的國中常用字，可能與課本單字表不完全相同。</p></details></div></section>';
+}
+
+/* ---------- 測驗 ---------- */
+let Q=null;
+function start(items,title,mode){
+ Q={items:items.map(it=>Object.assign({},it,{ord:it.q.k==='mc'?shuf(it.q.o.map((_,i)=>i)):null,tiles:it.q.k==='order'?shuf(it.q.o):null})),i:0,score:0,combo:0,maxc:0,xp:0,log:[],title,mode,answered:false,picked:[]};
+ render();window.scrollTo(0,0);
+}
+function lessonItems(l){return l.qs.map((q,i)=>({q,l,id:l.id+'-'+i}))}
+function render(){
+ const it=Q.items[Q.i],q=it.q,n=Q.items.length;
+ const pas=q.s==='閱讀'&&it.l.read?'<div class="passage en"><b>'+esc(it.l.read.title)+'</b>'+esc(it.l.read.text)+'</div>':'';
+ let body='';
+ if(q.k==='mc')body='<div class="opts">'+it.ord.map((oi,j)=>'<button class="opt" data-o="'+oi+'"><span class="k num">'+'ABCD'[j]+'</span><span>'+esc(q.o[oi])+'</span></button>').join('')+'</div>';
+ else if(q.k==='fill')body='<form class="fill" id="ff"><input id="fin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="輸入英文答案" aria-label="答案"><button class="btn">送出</button></form>';
+ else body='<div class="slots" id="slots" aria-label="你的句子">'+Q.picked.map((w,j)=>'<button class="tile" data-back="'+j+'">'+esc(it.tiles[+w])+'</button>').join('')+'</div><div class="tiles">'+it.tiles.map((w,j)=>Q.picked.includes(j+'')?'':'<button class="tile" data-tile="'+j+'">'+esc(w)+'</button>').join('')+'</div><div class="row"><button class="btn" data-act="check">檢查</button><button class="btn alt" data-act="clear">重排</button></div>';
+ app.innerHTML='<header class="band" style="background:var(--sun);color:var(--sunink);padding-block:16px"><div class="wrap qtop"><button class="btn alt" data-act="home" aria-label="回路線圖">← 路線圖</button>'+
+ '<div><div style="font-weight:700;margin-bottom:6px">'+esc(Q.title)+'　<span class="num">'+(Q.i+1)+' / '+n+'</span></div><div class="prog"><i style="width:'+(Q.i/n*100)+'%"></i></div></div>'+
+ '<div class="qinfo"><span id="sc">分數 '+Q.score+'</span><span class="combo" id="cb">'+(Q.combo>=2?'連對 ×'+Q.combo:'')+'</span></div></div></header>'+
+ '<section class="band"><div class="qcard" id="qc"><span class="chip s">'+q.s+'</span><span class="chip">'+esc(it.l.no)+'　'+esc(q.p==='__w'?'單字':noteOf(it).t)+'</span>'+pas+
+ '<div class="qtext">'+esc(q.q)+'</div>'+body+'<div id="fb"></div></div>'+
+ '<p class="small" style="text-align:center;margin-top:14px">鍵盤：1–4 選答案、Enter 下一題　<button class="btn alt" data-act="restart" style="margin-left:8px">重新開始這一輪</button></p></section>';
+ header();
+ if(q.k==='fill')document.getElementById('fin').focus();
+}
+function answer(ok,shown,given){
+ if(Q.answered)return;Q.answered=true;
+ const it=Q.items[Q.i],q=it.q;
+ if(ok){Q.score++;Q.combo++;Q.maxc=Math.max(Q.maxc,Q.combo);const g=10+Math.min(Q.combo-1,5)*2;Q.xp+=g;if(q.s==='閱讀')S.read++}else Q.combo=0;
+ Q.log.push({it,ok,given});
+ {const sc=document.getElementById('sc'),cb=document.getElementById('cb');if(sc)sc.textContent='分數 '+Q.score;if(cb)cb.textContent=Q.combo>=2?'連對 ×'+Q.combo:''}
+ const pk=it.l.id+':'+q.p,bk=findLes(it.l.id).b.id;
+ if(q.p==='__w'){const vk=it.l.id+':'+q.w;S.vw[vk]=S.vw[vk]||{c:0,t:0};S.vw[vk].t++;if(ok)S.vw[vk].c++}else{S.pt[pk]=S.pt[pk]||{c:0,t:0};S.pt[pk].t++;if(ok)S.pt[pk].c++}
+ S.sk[bk]=S.sk[bk]||{};S.sk[bk][q.s]=S.sk[bk][q.s]||{c:0,t:0};S.sk[bk][q.s].t++;if(ok)S.sk[bk][q.s].c++;
+ if(ok){if(S.wrong[it.id]){S.wrong[it.id]--;if(!S.wrong[it.id])delete S.wrong[it.id]}}else S.wrong[it.id]=(S.wrong[it.id]||0)+1;
+ if(Q.combo>=5)award('combo5');
+ const note=noteOf(it);
+ const praise=['答對了！','漂亮！','完全正確！','太強了！'][Q.score%4];
+ const fb=document.getElementById('fb');
+ fb.innerHTML='<div class="fb '+(ok?'ok':'no')+'"><h4>'+(ok?praise+(Q.combo>=3?'　連對 '+Q.combo+' 題':''):'再想一下，正確答案是：<span class="en">'+esc(shown)+'</span>')+'</h4>'+
+ (!ok&&given?'<p>你的答案：<span class="en">'+esc(given)+'</span></p>':'')+'<p>'+esc(q.e)+'</p>'+
+ (ok?'':'<div class="concept"><b>觀念補充｜'+esc(note.t)+'</b><br>'+esc(note.r)+'</div>')+
+ '<div class="row"><button class="btn" data-act="next" id="nx">'+(Q.i+1<Q.items.length?'下一題 →':'看結果')+'</button></div></div>';
+ if(!ok)document.getElementById('qc').classList.add('shake');
+ document.getElementById('nx').focus();
+ save();
+}
+function finish(){
+ const n=Q.items.length,pct=Math.round(Q.score/n*100),st=starsOf(pct);
+ S.xp+=Q.xp;
+ if(Q.mode.type==='lesson'){const id=Q.mode.id,r=S.les[id]||{best:0,stars:0,tries:0};r.tries++;if(pct>=r.best){r.best=pct}r.stars=Math.max(r.stars,st);S.les[id]=r;if(pct===100)award('perfect')}
+ if(Q.mode.type==='vocab'){const id=Q.mode.id,r=S.voc[id]||{best:0,stars:0,tries:0};r.tries++;if(pct>=r.best)r.best=pct;r.stars=Math.max(r.stars,st);S.voc[id]=r;if(Object.values(S.voc).filter(x=>x.stars>=3).length>=3)award('words')}
+ if(Q.mode.type==='wrong'&&Q.score===n)award('fixer');
+ award('first');
+ if(S.read>=6)award('reader');
+ if(S.xp>=500)award('xp500');
+ for(const b of BOOKS)if(b.lessons.every(l=>S.les[l.id]&&S.les[l.id].stars>=2))award(b.id);
+ save();
+ const skills={};const pts={};
+ for(const g of Q.log){const s=g.it.q.s;skills[s]=skills[s]||{c:0,t:0};skills[s].t++;if(g.ok)skills[s].c++;if(!g.ok){const k=g.it.l.id+':'+g.it.q.p;pts[k+(g.it.q.w||'')]=pts[k+(g.it.q.w||'')]||{l:g.it.l,n:noteOf(g.it),c:0};pts[k+(g.it.q.w||'')].c++}}
+ const wrong=Q.log.filter(g=>!g.ok);
+ const C=2*Math.PI*90;
+ const msg=pct>=90?'太厲害了，這一站完全掌握！':pct>=70?'很不錯！把下面幾題的觀念再看一次就更穩了。':pct>=50?'基礎有了，建議把錯的觀念讀過後再練一次。':'別灰心！先看下面的說明，再用「錯題再練」把觀念補起來。';
+ app.innerHTML='<section class="band"><div class="wrap res"><div class="panel" style="text-align:center">'+
+ '<div class="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="var(--line)" stroke-width="16"/><circle cx="100" cy="100" r="90" fill="none" stroke="'+(pct>=70?'var(--blue)':'var(--tom)')+'" stroke-width="16" stroke-linecap="round" stroke-dasharray="'+(C*pct/100)+' '+C+'"/></svg><div><span><b>'+pct+'</b><br>分</span></div></div>'+
+ starHTML(st,'big-stars')+'<p style="font-weight:700;margin:10px 0 4px">'+esc(Q.title)+'</p><p>答對 '+Q.score+' / '+n+' 題・最高連對 '+Q.maxc+'・獲得 <b class="num">'+Q.xp+'</b> XP</p><p class="small">'+msg+'</p>'+
+ '<div class="row" style="justify-content:center;margin-top:14px">'+(wrong.length?'<button class="btn warm" data-act="retrywrong">只練錯的（'+wrong.length+' 題）</button>':'')+'<button class="btn" data-act="again">再挑戰</button><button class="btn alt" data-act="home">回路線圖</button></div></div>'+
+ '<div><h2>能力分析</h2><div class="bars" style="margin:12px 0 24px">'+Object.keys(skills).map(s=>{const r=skills[s],p=Math.round(r.c/r.t*100);return '<div class="bar"><span>'+s+'</span><span class="trk"><i class="'+(p<70?'lo':'')+'" style="width:'+p+'%"></i></span><span class="v">'+r.c+'/'+r.t+'</span></div>'}).join('')+'</div>'+
+ (Object.keys(pts).length?'<h2>需要補強的觀念與單字</h2><div class="notes" style="margin-bottom:24px">'+Object.values(pts).map(p=>'<div class="note" style="border-left:5px solid var(--tom)"><b>'+esc(p.l.no+'｜'+p.n.t)+'（錯 '+p.c+' 題）</b>'+esc(p.n.r)+'</div>').join('')+'</div>':'')+
+ (wrong.length?'<h2>錯題詳解</h2><ul class="wl" style="margin-top:12px">'+wrong.map(g=>{const q=g.it.q;const right=q.k==='mc'?q.o[0]:q.k==='fill'?q.a[0]:q.a;return '<li><div class="q en">'+esc(q.q)+'</div><div class="ans">'+(g.given?'你的答案：<s class="en">'+esc(g.given)+'</s>　':'')+'正確：<b class="en">'+esc(right)+'</b></div><div class="ex">'+esc(q.e)+'</div></li>'}).join('')+'</ul>':'<h2>全部答對！</h2><p>這一站的觀念都掌握了，換下一站挑戰吧。</p>')+
+ '</div></div></section>';
+ header();window.scrollTo(0,0);
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.book){S.book=t.dataset.book;save();if(Q&&!Q.done){Q=null}home();return}
+ if(t.dataset.les){const{l}=findLes(t.dataset.les);start(lessonItems(l),l.no+(l.no==='Get Ready'?'':' '+l.title),{type:'lesson',id:l.id});return}
+ const a=t.dataset.act;
+ if(t.dataset.voc){const{l}=findLes(t.dataset.voc);start(vocabItems(l),l.no+' 單字檢核',{type:'vocab',id:l.id});return}
+ if(a==='vmix'){const all=book().lessons.flatMap(l=>l.words.map(w=>({l,w})));start(shuf(all).slice(0,15).map((x,i)=>({q:vocabQ(x.l,x.w,i%3),l:x.l,id:x.l.id+'-w-'+x.w.en})),book().name+' 單字總複習',{type:'vmix'});return}
+ if(a==='home'){Q=null;home();return}
+ if(a==='resetask'){document.getElementById('rsbox').classList.remove('hide');document.getElementById('rsbox').scrollIntoView({block:'nearest'});return}
+ if(a==='resetno'){document.getElementById('rsbox').classList.add('hide');return}
+ if(a==='resetall'){const bk=S.book;S={book:bk,xp:0,badges:[],les:{},voc:{},vw:{},wrong:{},pt:{},sk:{},read:0};save();home();toast('已重設全部進度');return}
+ if(a==='resetbook'){const B=book();for(const l of B.lessons){delete S.les[l.id];delete S.voc[l.id];for(const k of Object.keys(S.wrong))if(k.startsWith(l.id+'-'))delete S.wrong[k];for(const o of [S.pt,S.vw])for(const k of Object.keys(o))if(k.startsWith(l.id+':'))delete o[k]}delete S.sk[B.id];save();home();toast('已重設'+B.name+'的進度');return}
+ if(a==='restart'){const m=Q.mode,t0=Q.title;const items=m.type==='vocab'?vocabItems(findLes(m.id).l):Q.items.map(x=>({q:x.q,l:x.l,id:x.id}));start(items,t0,m);return}
+ if(a==='mix'){const all=book().lessons.flatMap(lessonItems);start(shuf(all).slice(0,10),book().name+' 綜合挑戰',{type:'mix'});return}
+ if(a==='wrongbook'){const all=book().lessons.flatMap(lessonItems).filter(x=>S.wrong[x.id]).concat(book().lessons.flatMap(l=>l.words.filter(w=>S.wrong[l.id+'-w-'+w.en]).map(w=>({q:vocabQ(l,w,0),l,id:l.id+'-w-'+w.en}))));start(shuf(all),book().name+' 錯題本',{type:'wrong'});return}
+ if(a==='retrywrong'){const w=Q.log.filter(g=>!g.ok).map(g=>({q:g.it.q,l:g.it.l,id:g.it.id}));start(w,'錯題再練',{type:'wrong'});return}
+ if(a==='again'){const m=Q.mode;const items=Q.items.map(x=>({q:x.q,l:x.l,id:x.id}));start(m.type==='vocab'?vocabItems(findLes(m.id).l):m.type==='vmix'?shuf(book().lessons.flatMap(l=>l.words.map(w=>({l,w})))).slice(0,15).map((x,i)=>({q:vocabQ(x.l,x.w,i%3),l:x.l,id:x.l.id+'-w-'+x.w.en})):m.type==='mix'?shuf(book().lessons.flatMap(lessonItems)).slice(0,10):items,Q.title,m);return}
+ if(a==='next'){if(Q.i+1<Q.items.length){Q.i++;Q.answered=false;Q.picked=[];render()}else finish();return}
+ if(!Q||Q.answered)return;
+ const it=Q.items[Q.i],q=it.q;
+ if(t.dataset.o!==undefined){const oi=+t.dataset.o,ok=oi===0;
+  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(+b.dataset.o===0)b.classList.add('right');else if(b===t)b.classList.add('wrong')});
+  answer(ok,q.o[0],ok?'':q.o[oi]);return}
+ if(t.dataset.tile!==undefined){Q.picked.push(t.dataset.tile);render();return}
+ if(t.dataset.back!==undefined){Q.picked.splice(+t.dataset.back,1);render();return}
+ if(a==='clear'){Q.picked=[];render();return}
+ if(a==='check'){if(Q.picked.length<it.tiles.length){toast('還有字卡沒有用完喔');return}const s=Q.picked.map(j=>it.tiles[j]).join(' ');answer(norm(s)===norm(q.a),q.a,s);document.querySelectorAll('.tile').forEach(b=>b.disabled=true)}
+});
+document.addEventListener('submit',e=>{e.preventDefault();if(!Q||Q.answered)return;const v=document.getElementById('fin').value;if(!v.trim()){toast('先輸入答案再送出');return}const q=Q.items[Q.i].q;const ok=q.a.some(a=>norm(a)===norm(v));document.getElementById('fin').disabled=true;answer(ok,q.a[0],v)});
+document.addEventListener('keydown',e=>{if(!Q||e.target.tagName==='INPUT')return;
+ if(!Q.answered&&/^[1-4]$/.test(e.key)){const b=document.querySelectorAll('.opt')[+e.key-1];if(b)b.click()}
+ else if(Q.answered&&e.key==='Enter'){e.preventDefault();const n=document.getElementById('nx');if(n)n.click()}});
+home();
+}
+</script>
+</body>
+</html>
